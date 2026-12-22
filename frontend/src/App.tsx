@@ -9,6 +9,7 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   async function loadNotes() {
     setIsLoading(true);
@@ -56,6 +57,11 @@ export default function App() {
     }
   }
 
+  const normalizedQuery = searchQuery.trim().toLocaleLowerCase('ru-RU');
+  const filteredNotes = notes.filter((note) =>
+    `${note.title} ${note.content}`.toLocaleLowerCase('ru-RU').includes(normalizedQuery),
+  );
+
   return (
     <main className="app-shell">
       <header className="hero">
@@ -77,15 +83,42 @@ export default function App() {
           <span className="note-count">{notes.length}</span>
         </div>
 
+        {!isLoading && !loadError && notes.length > 0 && (
+          <div className="search-row">
+            <input
+              aria-label="Поиск по заметкам"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Поиск по заголовку или тексту…"
+            />
+            <span>{filteredNotes.length} из {notes.length}</span>
+            {searchQuery && (
+              <button
+                className="clear-search-button"
+                type="button"
+                onClick={() => setSearchQuery('')}
+              >
+                Очистить
+              </button>
+            )}
+          </div>
+        )}
+
         {isLoading ? (
-          <div className="status-card">Загружаем заметки…</div>
+          <div className="status-card" role="status">Загружаем заметки…</div>
         ) : loadError ? (
           <div className="status-card error-card" role="alert">
             <p>{loadError}</p>
             <button className="retry-button" onClick={() => void loadNotes()}>Повторить</button>
           </div>
+        ) : normalizedQuery && filteredNotes.length === 0 ? (
+          <div className="status-card empty-state">
+            <h3>Ничего не найдено</h3>
+            <p>Попробуйте изменить поисковый запрос.</p>
+          </div>
         ) : (
-          <NoteList notes={notes} />
+          <NoteList notes={filteredNotes} />
         )}
       </section>
       <footer>NOTELY <span>·</span> YOUR IDEAS, IN ONE PLACE</footer>

@@ -49,3 +49,36 @@ h1 { margin-bottom: 8px; font: 800 42px Manrope; letter-spacing: -2px; }
 footer { margin-top: 55px; color: #aaa79e; text-align: center; font-size: 9px; font-weight: 700; letter-spacing: 2px; }
 footer span { padding: 0 5px; }
 @media (max-width: 620px) { .app-shell { padding-top: 35px; } .note-form { padding: 20px; } .notes-grid { grid-template-columns: 1fr; } h1 { font-size: 36px; } }
+.search-row { display: flex; align-items: center; gap: 14px; margin-top: -14px; }
+.search-row input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid #e8e6df; border-radius: 9px; outline: none; background: #fff; color: #24231f; }
+.search-row input:focus { border-color: #9c998b; }
+.search-row span { color: #929087; white-space: nowrap; font-size: 11px; }
+@media (max-width: 420px) { .search-row { align-items: stretch; flex-direction: column; gap: 7px; } }
+
+.clear-search-button {
+  border: 1px solid #e8e6df;
+  border-radius: 8px;
+  padding: 8px 11px;
+  background: #fff;
+  color: #55534c;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.clear-search-button:hover {
+  background: #f0eee7;
+}
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-row input {
+  flex: 1;
+  min-width: 0;
+}
+.search-row > span {
+  flex-shrink: 0;
+  color: #929087;
+  font-size: 12px;
+}
