@@ -1,36 +1,63 @@
 import { useState, type FormEvent } from 'react';
+import type { CreateNoteDto } from '../types';
 
 interface NoteFormProps {
-  onAdd: (title: string, content: string) => void;
+  onSubmit: (note: CreateNoteDto) => Promise<void>;
+  isSaving: boolean;
 }
 
-export default function NoteForm({ onAdd }: NoteFormProps) {
+export function NoteForm({ onSubmit, isSaving }: NoteFormProps) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [error, setError] = useState('');
+  const [validationError, setValidationError] = useState('');
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const cleanTitle = title.trim();
-    const cleanContent = content.trim();
-    if (!cleanTitle) { setError('Введите название заметки'); return; }
-    if (!cleanContent) { setError('Введите текст заметки'); return; }
-    onAdd(cleanTitle, cleanContent);
-    setTitle('');
-    setContent('');
-    setError('');
+    if (!title.trim() || !content.trim()) {
+      setValidationError('Заполните заголовок и текст заметки.');
+      return;
+    }
+
+    setValidationError('');
+    try {
+      await onSubmit({ title: title.trim(), content: content.trim() });
+      setTitle('');
+      setContent('');
+    } catch {
+      // Ошибка сохранения отображается в компоненте App.
+    }
   }
 
-  return <form className="note-form panel" onSubmit={handleSubmit}>
-    <div className="section-heading">
-      <div><p className="eyebrow">НОВАЯ ЗАПИСЬ</p><h2>Создать заметку</h2></div>
-      <span className="heading-icon" aria-hidden="true">＋</span>
-    </div>
-    <label htmlFor="note-title">Название</label>
-    <input id="note-title" value={title} onChange={e => setTitle(e.target.value)} placeholder="Например, идеи для проекта" maxLength={80}/>
-    <label htmlFor="note-content">Текст заметки</label>
-    <textarea id="note-content" value={content} onChange={e => setContent(e.target.value)} placeholder="Запишите важную мысль..." rows={5} maxLength={1000}/>
-    {error && <p className="form-error" role="alert">{error}</p>}
-    <button className="primary-button" type="submit">Добавить заметку</button>
-  </form>;
+  return (
+    <form className="note-form" onSubmit={handleSubmit}>
+      <div className="form-heading">
+        <span className="form-icon">✦</span>
+        <div>
+          <p className="eyebrow">CAPTURE A THOUGHT</p>
+          <h2>Новая заметка</h2>
+        </div>
+      </div>
+      <label htmlFor="note-title">Заголовок</label>
+      <input
+        id="note-title"
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        placeholder="О чём хотите записать?"
+        maxLength={100}
+      />
+      <label htmlFor="note-content">Текст заметки</label>
+      <textarea
+        id="note-content"
+        value={content}
+        onChange={(event) => setContent(event.target.value)}
+        placeholder="Запишите свою мысль…"
+        rows={4}
+        maxLength={2000}
+      />
+      {validationError && <p className="validation-error" role="alert">{validationError}</p>}
+      <button className="submit-button" type="submit" disabled={isSaving}>
+        {isSaving ? 'Сохраняем…' : 'Добавить заметку'} <span>↗</span>
+      </button>
+    </form>
+  );
 }

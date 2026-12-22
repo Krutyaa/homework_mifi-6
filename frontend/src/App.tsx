@@ -1,18 +1,94 @@
-import { useState } from 'react';
-import NoteForm from './components/NoteForm';
-import NoteList from './components/NoteList';
-import type { Note } from './types';
+import { useEffect, useState } from 'react';
+import { NoteForm } from './components/NoteForm';
+import { NoteList } from './components/NoteList';
+import type { CreateNoteDto, Note } from './types';
 
 export default function App() {
   const [notes, setNotes] = useState<Note[]>([]);
-  function addNote(title: string, content: string) {
-    const note: Note = { id: Date.now(), title, content, createdAt: new Date().toISOString() };
-    setNotes(current => [note, ...current]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  async function loadNotes() {
+    setIsLoading(true);
+    setLoadError('');
+    try {
+      const response = await fetch('/api/items');
+      if (!response.ok) {
+        throw new Error(`Сервер вернул ошибку ${response.status}`);
+      }
+      const data: Note[] = await response.json();
+      setNotes(data);
+    } catch {
+      setLoadError('Не удалось загрузить заметки. Проверьте, запущен ли сервер.');
+    } finally {
+      setIsLoading(false);
+    }
   }
-  return <main className="app-shell">
-    <header className="topbar"><a className="brand" href="/"><span className="brand-icon">N</span><span>notely</span></a><span className="topbar-caption">Личное пространство идей</span></header>
-    <section className="hero"><div><p className="eyebrow">ВАШИ МЫСЛИ — В ПОРЯДКЕ</p><h1>Место для важных<br/><span>заметок.</span></h1><p className="hero-description">Сохраняйте идеи, планы и мысли в одном удобном месте.</p></div><div className="hero-decoration" aria-hidden="true"><span className="decoration-sheet sheet-back"/><span className="decoration-sheet sheet-front">✎</span></div></section>
-    <div className="content-layout"><aside><NoteForm onAdd={addNote}/><p className="hint">На этом этапе заметки хранятся в состоянии React и исчезают при обновлении страницы.</p></aside><NoteList notes={notes}/></div>
-    <footer>notely · Учебный проект</footer>
-  </main>;
+
+  useEffect(() => {
+    void loadNotes();
+  }, []);
+
+  async function handleCreateNote(noteData: CreateNoteDto) {
+    setIsSaving(true);
+    setSaveError('');
+    try {
+      const response = await fetch('/api/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(noteData),
+      });
+
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || `Ошибка ${response.status}`);
+      }
+
+      const createdNote: Note = await response.json();
+      setNotes((currentNotes) => [createdNote, ...currentNotes]);
+    } catch {
+      setSaveError('Не удалось сохранить заметку. Проверьте соединение с сервером.');
+      throw new Error('Не удалось сохранить заметку');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <main className="app-shell">
+      <header className="hero">
+        <div className="hero-mark">N</div>
+        <p className="eyebrow">YOUR PERSONAL SPACE</p>
+        <h1>Notely</h1>
+        <p className="hero-description">Место, где мысли обретают форму.</p>
+      </header>
+
+      <section className="workspace">
+        <NoteForm onSubmit={handleCreateNote} isSaving={isSaving} />
+        {saveError && <p className="error-message" role="alert">{saveError}</p>}
+
+        <div className="notes-heading">
+          <div>
+            <p className="eyebrow">YOUR COLLECTION</p>
+            <h2>Мои заметки</h2>
+          </div>
+          <span className="note-count">{notes.length}</span>
+        </div>
+
+        {isLoading ? (
+          <div className="status-card">Загружаем заметки…</div>
+        ) : loadError ? (
+          <div className="status-card error-card" role="alert">
+            <p>{loadError}</p>
+            <button className="retry-button" onClick={() => void loadNotes()}>Повторить</button>
+          </div>
+        ) : (
+          <NoteList notes={notes} />
+        )}
+      </section>
+      <footer>NOTELY <span>·</span> YOUR IDEAS, IN ONE PLACE</footer>
+    </main>
+  );
 }

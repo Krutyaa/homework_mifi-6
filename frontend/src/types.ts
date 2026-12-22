@@ -4,3 +4,8 @@ export interface Note {
   content: string;
   createdAt: string;
 }
+
+export interface CreateNoteDto {
+  title: string;
+  content: string;
+}
